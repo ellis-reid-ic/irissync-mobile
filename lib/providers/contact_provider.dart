@@ -69,13 +69,14 @@ class ContactProvider extends ChangeNotifier {
     _setError(null);
 
     try {
-      final hasPermission = await _contactService.requestContactsPermission();
+      final result = await _contactService.requestContactsPermission();
       
-      if (hasPermission) {
+      if (result['granted'] == true) {
         await loadPhoneContacts();
         return true;
       } else {
         _setState(ContactSyncState.permissionRequired);
+        _setError(result['message']);
         return false;
       }
     } catch (e) {
@@ -92,10 +93,15 @@ class ContactProvider extends ChangeNotifier {
     _setError(null);
 
     try {
-      final contacts = await _contactService.getPhoneContacts();
-      _phoneContacts = contacts;
-      _totalContactsCount = contacts.length;
-      _setState(ContactSyncState.contactsLoaded);
+      final result = await _contactService.getPhoneContacts();
+      if (result['success'] == true) {
+        _phoneContacts = result['contacts'] as List<Contact>;
+        _totalContactsCount = _phoneContacts.length;
+        _setState(ContactSyncState.contactsLoaded);
+      } else {
+        _setError(result['error'] ?? 'Failed to load contacts');
+        _setState(ContactSyncState.error);
+      }
     } catch (e) {
       _setError('Failed to load contacts: $e');
       _setState(ContactSyncState.error);
@@ -104,9 +110,14 @@ class ContactProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> syncContactsToServer() async {
+  Future<bool> syncContactsToServer({required bool userConsent}) async {
     if (_phoneContacts.isEmpty) {
       _setError('No contacts to sync');
+      return false;
+    }
+    
+    if (!userConsent) {
+      _setError('User consent is required to sync contacts');
       return false;
     }
 
@@ -115,7 +126,10 @@ class ContactProvider extends ChangeNotifier {
     _setState(ContactSyncState.syncing);
 
     try {
-      final result = await _contactService.syncContactsToServer(_phoneContacts);
+      final result = await _contactService.syncContactsToServer(
+        _phoneContacts, 
+        userConsent: userConsent,
+      );
       
       if (result['success']) {
         _syncedCount = result['syncedCount'] ?? 0;

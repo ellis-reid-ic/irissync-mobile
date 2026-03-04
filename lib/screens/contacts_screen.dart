@@ -201,7 +201,8 @@ class _ContactsScreenState extends State<ContactsScreen> {
           // Sync button
           ElevatedButton.icon(
             onPressed: contactProvider.isLoading ? null : () {
-              contactProvider.syncContactsToServer();
+              // Show consent dialog before syncing
+              _showConsentDialog(context, contactProvider);
             },
             icon: const Icon(Icons.sync),
             label: const Text('Sync to IrisSync'),
@@ -523,6 +524,57 @@ class _ContactsScreenState extends State<ContactsScreen> {
           ],
         ),
       ),
+    );
+  }
+
+  void _showConsentDialog(BuildContext context, ContactProvider contactProvider) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Contact Sync Consent'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'IrisSync will sync your contacts to help you find professional connections.',
+                style: TextStyle(fontSize: 16),
+              ),
+              const SizedBox(height: 16),
+              const Text(
+                'Your data will be:',
+                style: TextStyle(fontWeight: FontWeight.bold),
+              ),
+              const SizedBox(height: 8),
+              const Text('• Encrypted during transmission'),
+              const Text('• Used only for professional matching'),
+              const Text('• Never shared without your consent'),
+              const Text('• Limited to essential contact fields'),
+              const SizedBox(height: 16),
+              Text(
+                'Contacts to sync: ${contactProvider.contactsToSyncCount}',
+                style: const TextStyle(fontWeight: FontWeight.bold),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                contactProvider.syncContactsToServer(userConsent: true);
+              },
+              child: const Text('I Consent'),
+            ),
+          ],
+        );
+      },
     );
   }
 }

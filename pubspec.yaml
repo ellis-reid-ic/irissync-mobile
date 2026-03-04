@@ -33,6 +33,13 @@ dependencies:
   
   # Form validation
   email_validator: ^2.1.17
+  
+  # Security packages
+  http_certificate_pinning: ^3.0.1
+  flutter_jailbreak_detection: ^1.10.0
+  device_info_plus: ^10.1.2
+  phone_numbers_parser: ^8.3.0
+  crypto: ^3.0.3
 
 dev_dependencies:
   flutter_test:
